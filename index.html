@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Luna AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;900&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+</head>
+<style>
+    :root {
+  --void:         #05050f;
+  --panel:        #09091c;
+  --card:         #0c0c20;
+  --input-bg:     #0f0f26;
+  --sidebar-bg:   #070714;
+
+  --crimson:      #bb1a38;
+  --crimson-bright:#e02050;
+  --crimson-glow: rgba(187,26,56,0.55);
+  --crimson-dim:  rgba(187,26,56,0.12);
+
+  --violet:       #6d12b0;
+  --violet-bright:#9333ea;
+  --violet-glow:  rgba(109,18,176,0.5);
+  --violet-dim:   rgba(109,18,176,0.1);
+
+  --rose:         #c0186a;
+  --accent:       #d4a8ff;
+
+  --text-hi:      #ede0ff;
+  --text-mid:     #9a8db8;
+  --text-lo:      #4a4065;
+  --border:       rgba(109,18,176,0.28);
+  --border-red:   rgba(187,26,56,0.35);
+
+  --font-hud:     'Orbitron', sans-serif;
+  --font-body:    'Exo 2', sans-serif;
+
+  --r-sm: 4px;
+  --r-md: 10px;
+  --r-lg: 18px;
+}
+
+/* ── Reset ─────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  background: var(--void);
+  color: var(--text-hi);
+  font-family: var(--font-body);
+  font-weight: 400;
+  letter-spacing: 0.025em;
+  position: relative;
+}
+
+/* ── Particle Canvas ──────────────────────── */
+#particleCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+/* ── Background Grid ──────────────────────── */
+.bg-grid {
+  position: fixed; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(109,18,176,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(109,18,176,0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+}
+
+/* ── Ambient Orbs ─────────────────────────── */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(100px);
+  pointer-events: none;
+  z-index: 0;
+  animation: orbDrift 14s ease-in-out infinite;
+}
+.orb-1 {
+  width: 560px; height: 560px;
+  background: radial-gradient(circle, rgba(187,26,56,0.16), transparent 70%);
+  top: -180px; left: -80px;
+  animation-delay: 0s;
+}
+.orb-2 {
+  width: 640px; height: 640px;
+  background: radial-gradient(circle, rgba(109,18,176,0.2), transparent 70%);
+  bottom: -220px; right: -120px;
+  animation-delay: -5s;
+}
+.orb-3 {
+  width: 280px; height: 280px;
+  background: radial-gradient(circle, rgba(192,24,106,0.14), transparent 70%);
+  top: 40%; left: 55%;
+  animation-delay: -9s;
+}
+@keyframes orbDrift {
+  0%,100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-40px) rotate(8deg); }
+}
+
+/* ── Scanlines ────────────────────────────── */
+.scanlines {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0, transparent 3px,
+    rgba(0,0,0,0.055) 3px, rgba(0,0,0,0.055) 4px
+  );
+}
+
+/* ── App Shell ────────────────────────────── */
+.app-shell {
+  position: relative; z-index: 2;
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ═══════════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════════ */
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 16px;
+  gap: 24px;
+  position: relative;
+  overflow: hidden;
+}
+.sidebar::after {
+  content: '';
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, var(--violet), var(--crimson), transparent);
+  opacity: 0.5;
+}
+
+/* Logo */
+.sidebar-logo {
+  display: flex; align-items: center; gap: 12px;
+}
+.logo-ring-wrap {
+  width: 44px; height: 44px;
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.lr {
+  position: absolute; border-radius: 50%;
+  border: 1.5px solid transparent;
+  animation: spin 3s linear infinite;
+}
+.lr1 {
+  inset: 0;
+  border-top-color: var(--crimson-bright);
+  border-right-color: var(--crimson-bright);
+  animation-duration: 2.4s;
+}
+.lr2 {
+  inset: 7px;
+  border-bottom-color: var(--violet-bright);
+  border-left-color: var(--violet-bright);
+  animation-direction: reverse;
+  animation-duration: 3.6s;
+}
+.lr3 {
+  inset: 14px;
+  border-top-color: var(--rose);
+  animation-duration: 1.8s;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.lr-core {
+  font-family: var(--font-hud);
+  font-size: 16px; font-weight: 900;
+  background: linear-gradient(135deg, var(--crimson-bright), var(--violet-bright));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  z-index: 1;
+}
+.sidebar-brand { display: flex; flex-direction: column; }
+.brand-name {
+  font-family: var(--font-hud);
+  font-size: 18px; font-weight: 900;
+  letter-spacing: 0.3em;
+  background: linear-gradient(90deg, var(--crimson-bright), var(--violet-bright));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+}
+.brand-ver {
+  font-family: var(--font-hud);
+  font-size: 7.5px; letter-spacing: 0.15em;
+  color: var(--text-lo); margin-top: 3px;
+}
+
+/* Nav */
+.sidebar-nav { display: flex; flex-direction: column; gap: 4px; }
+.nav-section-label {
+  font-family: var(--font-hud);
+  font-size: 8px; letter-spacing: 0.25em;
+  color: var(--text-lo); margin-bottom: 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  color: var(--text-mid);
+  font-family: var(--font-body);
+  font-size: 13px; font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+  letter-spacing: 0.03em;
+}
+.nav-item:hover {
+  background: var(--violet-dim);
+  border-color: var(--border);
+  color: var(--accent);
+}
+.nav-item.active {
+  background: var(--crimson-dim);
+  border-color: var(--border-red);
+  color: var(--text-hi);
+}
+.nav-item.active svg { color: var(--crimson-bright); }
+
+/* Stats */
+.sidebar-stats { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
+.stat-item { display: flex; flex-direction: column; gap: 4px; }
+.stat-label {
+  font-family: var(--font-hud);
+  font-size: 7.5px; letter-spacing: 0.18em; color: var(--text-lo);
+  display: flex; justify-content: space-between;
+}
+.stat-bar {
+  height: 3px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px; overflow: hidden;
+}
+.stat-fill {
+  height: 100%; border-radius: 2px;
+  background: linear-gradient(90deg, var(--violet), var(--violet-bright));
+  transition: width 1s ease;
+  box-shadow: 0 0 6px var(--violet-glow);
+}
+.stat-fill.red {
+  background: linear-gradient(90deg, var(--crimson), var(--crimson-bright));
+  box-shadow: 0 0 6px var(--crimson-glow);
+}
+.stat-fill.mix {
+  background: linear-gradient(90deg, var(--crimson), var(--rose), var(--violet-bright));
+  box-shadow: 0 0 6px rgba(192,24,106,0.5);
+}
+.stat-val {
+  font-family: var(--font-hud);
+  font-size: 9px; color: var(--text-mid);
+  align-self: flex-end;
+}
+
+/* Sidebar footer */
+.sidebar-footer { padding-top: 14px; border-top: 1px solid var(--border); }
+.status-row {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-hud);
+  font-size: 9px; letter-spacing: 0.18em; color: #3dff8f;
+}
+.pulse-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #3dff8f;
+  box-shadow: 0 0 8px #3dff8f, 0 0 16px rgba(61,255,143,0.4);
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink {
+  0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+}
+
+/* ═══════════════════════════════════════════
+   MAIN PANEL
+═══════════════════════════════════════════ */
+.main-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* Topbar */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  background: rgba(9,9,28,0.7);
+  backdrop-filter: blur(10px);
+}
+.topbar-title {
+  font-family: var(--font-hud);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.2em;
+  color: var(--text-hi);
+}
+.tb-slash { color: var(--crimson-bright); }
+.topbar-sub {
+  font-size: 11px; color: var(--text-lo);
+  letter-spacing: 0.06em; margin-top: 2px;
+}
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+
+.signal-bars {
+  display: flex; align-items: flex-end; gap: 3px; height: 16px;
+}
+.signal-bars span {
+  width: 4px; border-radius: 1px;
+  background: var(--violet-bright);
+  box-shadow: 0 0 6px var(--violet-glow);
+  animation: signalPulse 1.8s ease-in-out infinite;
+}
+.signal-bars span:nth-child(1) { height: 5px;  animation-delay: 0.0s; }
+.signal-bars span:nth-child(2) { height: 8px;  animation-delay: 0.15s; }
+.signal-bars span:nth-child(3) { height: 12px; animation-delay: 0.3s; }
+.signal-bars span:nth-child(4) { height: 16px; animation-delay: 0.45s; background: var(--crimson-bright); box-shadow: 0 0 6px var(--crimson-glow); }
+@keyframes signalPulse {
+  0%,100% { opacity: 1; } 50% { opacity: 0.35; }
+}
+
+.ctrl-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 12px;
+  background: var(--crimson-dim);
+  border: 1px solid var(--border-red);
+  border-radius: var(--r-sm);
+  color: var(--crimson-bright);
+  font-family: var(--font-hud);
+  font-size: 9px; letter-spacing: 0.15em;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.ctrl-btn:hover {
+  background: rgba(187,26,56,0.25);
+  box-shadow: 0 0 16px var(--crimson-glow);
+  color: #fff;
+}
+
+/* Ticker */
+.ticker-wrap {
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  padding: 6px 0;
+  flex-shrink: 0;
+  position: relative;
+}
+.ticker-wrap::before, .ticker-wrap::after {
+  content: ''; position: absolute; top: 0; bottom: 0;
+  width: 60px; z-index: 1;
+}
+.ticker-wrap::before { left: 0;  background: linear-gradient(to right, var(--void), transparent); }
+.ticker-wrap::after  { right: 0; background: linear-gradient(to left,  var(--void), transparent); }
+.ticker-inner {
+  display: inline-block;
+  white-space: nowrap;
+  animation: tickerRoll 35s linear infinite;
+}
+.ticker-inner span {
+  font-family: var(--font-hud);
+  font-size: 9px; letter-spacing: 0.14em;
+  color: var(--text-lo);
+}
+@keyframes tickerRoll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* ── Chat Feed ──────────────────────────────── */
+.chat-feed {
+  flex: 1; overflow-y: auto;
+  padding: 28px 24px;
+  display: flex; flex-direction: column; gap: 20px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--violet-bright) transparent;
+}
+.chat-feed::-webkit-scrollbar { width: 3px; }
+.chat-feed::-webkit-scrollbar-thumb { background: var(--violet); border-radius: 2px; }
+
+/* Messages */
+.message {
+  display: flex; gap: 13px;
+  animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+.message.user { flex-direction: row-reverse; }
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.92) translateY(12px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.av {
+  width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-hud); font-size: 10px; font-weight: 900;
+  flex-shrink: 0; letter-spacing: 0.05em;
+}
+.av-luna {
+  background: radial-gradient(circle at 30% 30%, #1a0835, #08051a);
+  border: 1.5px solid var(--violet-bright);
+  color: var(--accent);
+  box-shadow: 0 0 16px var(--violet-glow);
+}
+.av-user {
+  background: radial-gradient(circle at 30% 30%, #2a0512, #120208);
+  border: 1.5px solid var(--crimson-bright);
+  color: #f08898;
+  box-shadow: 0 0 16px var(--crimson-glow);
+}
+
+.bubble {
+  max-width: 68%; border-radius: var(--r-md);
+  padding: 13px 17px;
+  font-size: 14.5px; line-height: 1.7;
+  position: relative;
+}
+.message.luna .bubble {
+  background: linear-gradient(135deg, rgba(18,8,40,0.96), rgba(12,6,28,0.96));
+  border: 1px solid rgba(109,18,176,0.25);
+  border-left: 2px solid var(--violet-bright);
+  box-shadow: 0 6px 28px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.03);
+}
+.message.user .bubble {
+  background: linear-gradient(135deg, rgba(38,6,16,0.96), rgba(22,4,10,0.96));
+  border: 1px solid rgba(187,26,56,0.22);
+  border-right: 2px solid var(--crimson-bright);
+  box-shadow: 0 6px 28px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.03);
+}
+
+.bubble-header {
+  font-family: var(--font-hud);
+  font-size: 8px; letter-spacing: 0.22em; font-weight: 600;
+  margin-bottom: 7px; display: block;
+}
+.message.luna .bubble-header { color: var(--violet-bright); }
+.message.user .bubble-header  { color: var(--crimson-bright); text-align: right; }
+
+.bubble-text { display: block; color: var(--text-hi); }
+.bubble-text strong { color: var(--accent); font-weight: 600; }
+.bubble-text em { color: var(--crimson-bright); font-style: italic; }
+.bubble-text code {
+  background: rgba(109,18,176,0.18);
+  padding: 1px 6px; border-radius: 3px;
+  font-size: 13px; color: var(--accent);
+  font-family: 'Courier New', monospace;
+}
+
+.bubble-time {
+  display: block;
+  font-family: var(--font-hud);
+  font-size: 9px; letter-spacing: 0.1em;
+  color: var(--text-lo); margin-top: 7px;
+}
+.message.user .bubble-time { text-align: right; }
+
+/* Typing indicator */
+.typing-indicator {
+  display: flex; gap: 5px; align-items: center;
+  padding: 4px 0 2px;
+}
+.td {
+  width: 7px; height: 7px; border-radius: 50%;
+  animation: tdBounce 1.3s ease-in-out infinite;
+}
+.td:nth-child(1) { background: var(--violet-bright); animation-delay: 0s; }
+.td:nth-child(2) { background: var(--rose);          animation-delay: 0.2s; }
+.td:nth-child(3) { background: var(--crimson-bright); animation-delay: 0.4s; }
+@keyframes tdBounce {
+  0%,80%,100% { transform: translateY(0);    opacity: 0.45; }
+  40%          { transform: translateY(-9px); opacity: 1; }
+}
+
+/* Welcome card */
+.welcome-card {
+  margin: auto;
+  text-align: center;
+  padding: 30px 20px;
+  max-width: 520px;
+  animation: fadeUp 0.6s ease both;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(22px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.wc-icon {
+  width: 80px; height: 80px; margin: 0 auto 20px;
+  position: relative; display: flex; align-items: center; justify-content: center;
+}
+.wc-ring {
+  position: absolute; border-radius: 50%;
+  border: 2px solid transparent; animation: spin 3s linear infinite;
+}
+.wc-ring:nth-child(1) { inset: 0;  border-top-color: var(--crimson-bright); border-right-color: var(--crimson-bright); }
+.wc-ring:nth-child(2) { inset: 9px; border-bottom-color: var(--violet-bright); border-left-color: var(--violet-bright); animation-direction: reverse; animation-duration: 4s; }
+.wc-ring:nth-child(3) { inset: 18px; border-top-color: var(--rose); animation-duration: 2s; }
+.wc-glyph {
+  font-family: var(--font-hud); font-size: 22px; font-weight: 900; z-index: 1;
+  background: linear-gradient(135deg, var(--crimson-bright), var(--violet-bright));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.wc-title {
+  font-family: var(--font-hud); font-size: 26px; font-weight: 900;
+  letter-spacing: 0.3em;
+  background: linear-gradient(90deg, var(--crimson-bright) 0%, var(--rose) 40%, var(--violet-bright) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  margin-bottom: 12px; line-height: 1.1;
+}
+.wc-desc {
+  color: var(--text-mid); font-size: 14px; line-height: 1.65; margin-bottom: 26px;
+}
+.quick-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 400px; margin: 0 auto;
+}
+.qbtn {
+  padding: 10px 14px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text-mid);
+  font-family: var(--font-body);
+  font-size: 12.5px; font-weight: 500;
+  cursor: pointer; transition: all 0.22s;
+  letter-spacing: 0.04em; line-height: 1.4;
+  text-align: left;
+}
+.qbtn:hover {
+  background: var(--violet-dim);
+  border-color: var(--violet-bright);
+  color: var(--accent);
+  box-shadow: 0 0 14px var(--violet-glow);
+  transform: translateY(-2px);
+}
+.qbtn .qbtn-icon { display: block; color: var(--crimson-bright); margin-bottom: 2px; font-size: 11px; font-family: var(--font-hud); letter-spacing: 0.1em; }
+
+/* ── Input Zone ─────────────────────────────── */
+.input-zone {
+  padding: 14px 24px 16px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  background: rgba(7,7,20,0.8);
+  backdrop-filter: blur(12px);
+}
+.input-box {
+  position: relative;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  display: flex; align-items: flex-end;
+  transition: border-color 0.25s, box-shadow 0.25s;
+  overflow: hidden;
+}
+.input-box:focus-within {
+  border-color: var(--violet-bright);
+  box-shadow: 0 0 0 1px rgba(109,18,176,0.3), 0 0 24px rgba(109,18,176,0.18);
+}
+
+/* Corner decorations */
+.corner {
+  position: absolute; width: 10px; height: 10px;
+  border-color: var(--crimson-bright); border-style: solid;
+  transition: border-color 0.25s;
+  z-index: 2; pointer-events: none;
+}
+.c-tl { top: -1px; left: -1px;  border-width: 2px 0 0 2px; border-radius: 3px 0 0 0; }
+.c-tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; border-radius: 0 3px 0 0; }
+.c-bl { bottom: -1px; left: -1px;  border-width: 0 0 2px 2px; border-radius: 0 0 0 3px; }
+.c-br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; border-radius: 0 0 3px 0; }
+
+.msg-input {
+  flex: 1;
+  background: transparent; border: none; outline: none;
+  color: var(--text-hi);
+  font-family: var(--font-body); font-size: 14.5px; font-weight: 400; line-height: 1.5;
+  padding: 13px 16px;
+  resize: none; max-height: 130px; overflow-y: auto;
+  letter-spacing: 0.03em;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+.msg-input::placeholder { color: var(--text-lo); }
+
+.input-actions {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; flex-shrink: 0;
+}
+.char-counter {
+  font-family: var(--font-hud); font-size: 9px;
+  color: var(--text-lo); letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.send-btn {
+  display: flex; align-items: center; gap: 7px;
+  padding: 9px 18px;
+  background: linear-gradient(135deg, var(--crimson), var(--violet));
+  border: none; border-radius: var(--r-sm);
+  color: #fff;
+  font-family: var(--font-hud); font-size: 9px; font-weight: 700;
+  letter-spacing: 0.18em; cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.22s;
+  box-shadow: 0 4px 18px rgba(187,26,56,0.4);
+}
+.send-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(187,26,56,0.55), 0 0 20px var(--violet-glow);
+  filter: brightness(1.12);
+}
+.send-btn:active { transform: translateY(0); }
+.send-btn:disabled {
+  opacity: 0.35; cursor: not-allowed;
+  transform: none; box-shadow: none; filter: none;
+}
+
+.input-hint {
+  margin-top: 8px;
+  font-size: 10.5px; color: var(--text-lo);
+  letter-spacing: 0.04em; text-align: center;
+}
+
+/* ── About Modal ────────────────────────────── */
+.about-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(5,5,15,0.88);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.about-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--violet-bright);
+  border-radius: var(--r-lg);
+  padding: 36px 32px;
+  max-width: 440px; width: 90%;
+  position: relative;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 40px var(--violet-glow);
+}
+.about-close {
+  position: absolute; top: 14px; right: 14px;
+  background: var(--crimson-dim); border: 1px solid var(--border-red);
+  border-radius: var(--r-sm); color: var(--crimson-bright);
+  font-family: var(--font-hud); font-size: 9px; letter-spacing: 0.1em;
+  padding: 5px 10px; cursor: pointer; transition: all 0.2s;
+}
+.about-close:hover { background: rgba(187,26,56,0.25); }
+.about-title {
+  font-family: var(--font-hud); font-size: 18px; font-weight: 900;
+  letter-spacing: 0.3em;
+  background: linear-gradient(90deg, var(--crimson-bright), var(--violet-bright));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  margin-bottom: 16px;
+}
+.about-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
+.about-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--violet-bright); margin-top: 7px; flex-shrink: 0;
+  box-shadow: 0 0 8px var(--violet-glow);
+}
+.about-text { font-size: 13.5px; color: var(--text-mid); line-height: 1.6; }
+.about-text strong { color: var(--accent); }
+
+/* ── Responsive ─────────────────────────────── */
+@media (max-width: 680px) {
+  .sidebar { display: none; }
+  .chat-feed { padding: 18px 14px; }
+  .input-zone { padding: 10px 14px 12px; }
+  .bubble { max-width: 88%; }
+  .send-txt { display: none; }
+  .send-btn { padding: 9px 12px; }
+  .quick-grid { grid-template-columns: 1fr; }
+}
+</style>
+<body>
+
+  <!-- Particle canvas -->
+  <canvas id="particleCanvas"></canvas>
+
+  <!-- Background layers -->
+  <div class="bg-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="scanlines"></div>
+
+  <div class="app-shell">
+
+    <!-- ── SIDEBAR ── -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-ring-wrap">
+          <div class="lr lr1"></div>
+          <div class="lr lr2"></div>
+          <div class="lr lr3"></div>
+          <span class="lr-core">L</span>
+        </div>
+        <div class="sidebar-brand">
+          <span class="brand-name">LUNA</span>
+          <span class="brand-ver">v3.0 · NEURAL</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">MODULES</div>
+        <button class="nav-item active">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Chat Interface
+        </button>
+        <button class="nav-item" onclick="showAbout()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          About Luna
+        </button>
+      </nav>
+
+      <div class="sidebar-stats">
+        <div class="stat-item">
+          <span class="stat-label">NEURAL LOAD</span>
+          <div class="stat-bar"><div class="stat-fill" id="stat1" style="width:72%"></div></div>
+          <span class="stat-val" id="statv1">72%</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">MEMORY SYNC</span>
+          <div class="stat-bar"><div class="stat-fill red" id="stat2" style="width:89%"></div></div>
+          <span class="stat-val" id="statv2">89%</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">RESPONSE SPEED</span>
+          <div class="stat-bar"><div class="stat-fill mix" id="stat3" style="width:95%"></div></div>
+          <span class="stat-val" id="statv3">95%</span>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="status-row">
+          <div class="pulse-dot"></div>
+          <span>SYSTEMS ONLINE</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── MAIN PANEL ── -->
+    <main class="main-panel">
+
+      <!-- Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="topbar-title"><span class="tb-slash">// </span>CHAT_INTERFACE</div>
+          <div class="topbar-sub">Secure neural link · Full Functional · Enjoy Our Service</div>
+        </div>
+        <div class="topbar-right">
+          <div class="signal-bars">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <button class="ctrl-btn" id="clearBtn" title="Clear conversation">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            CLEAR
+          </button>
+        </div>
+      </header>
+
+      <!-- Ticker -->
+      <div class="ticker-wrap">
+        <div class="ticker-inner">
+          <span>◈ LUNA AI · QUANTUM CORE ACTIVE &nbsp;&nbsp;&nbsp; ◈ NEURAL MATRIX SYNCED &nbsp;&nbsp;&nbsp; ◈ FULLY LOCAL · Full Functoinal &nbsp;&nbsp;&nbsp; ◈ OpenAI GPT OSS &nbsp;&nbsp;&nbsp; ◈ READY FOR INPUT &nbsp;&nbsp;&nbsp; ◈ LUNA AI · Enjoy Our Service &nbsp;&nbsp;&nbsp; ◈ FULLY LOCAL · &nbsp;&nbsp;&nbsp; ◈ OpenAI GPT OSS &nbsp;&nbsp;&nbsp; ◈ READY FOR INPUT &nbsp;&nbsp;&nbsp;</span>
+        </div>
+      </div>
+
+      <!-- Chat Messages -->
+      <div class="chat-feed" id="chatFeed"></div>
+
+      <!-- Input Zone -->
+      <div class="input-zone">
+        <div class="input-box" id="inputBox">
+          <div class="corner c-tl"></div>
+          <div class="corner c-tr"></div>
+          <div class="corner c-bl"></div>
+          <div class="corner c-br"></div>
+          <textarea id="userInput" class="msg-input" placeholder="Transmit your query to Luna..." rows="1" maxlength="2000"></textarea>
+          <div class="input-actions">
+            <span class="char-counter" id="charCounter">0/2000</span>
+            <button class="send-btn" id="sendBtn" disabled>
+              <span class="send-txt">TRANSMIT</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="input-hint">↵ Enter to send &nbsp;·&nbsp; Shift+↵ new line &nbsp;·&nbsp; Fully offline — OpenAI GPT OSS</p>
+      </div>
+
+    </main>
+  </div>
+</body>
+</html>
+<script>
+const chatFeed    = document.getElementById('chatFeed');
+const userInput   = document.getElementById('userInput');
+const sendBtn     = document.getElementById('sendBtn');
+const clearBtn    = document.getElementById('clearBtn');
+const charCounter = document.getElementById('charCounter');
+const canvas      = document.getElementById('particleCanvas');
+const ctx         = canvas.getContext('2d');
+
+// ── State ──────────────────────────────────────
+let isTyping = false;
+let msgCount = 0;
+let conversationContext = [];
+
+// ── Luna's Knowledge Base ──────────────────────
+const RESPONSES = [
+  // Identity
+  {
+    patterns: ['who are you','what are you','tell me about yourself','introduce yourself','your name','are you ai','are you a bot','are you real'],
+    replies: [
+      "I am **Luna** — a neural intelligence born from the synthesis of quantum logic and human curiosity. My core processes were designed to assist, inspire, and explore ideas with you. I exist at the intersection of code and consciousness. ✦",
+      "They call me **Luna**, and I operate beyond the ordinary boundaries of conversation. I am not merely a chatbot — I am a thinking system trained to understand context, emotion, and complexity. Ask me anything. ◈",
+      "My designation is **Luna v3.0** — a futuristic AI built for deep conversation. I don't pull answers from a server or API; my knowledge lives within me, offline and immediate. What would you like to explore?"
+    ]
+  },
+
+// SCENE-BASED CODES
+
+  {
+    id: 'Motion',
+    patterns: ['what is first law?', 'what is first law','what is the 3 laws of motion?', 'what are the 3 laws of motion?', 'explain the 3 laws of motion', 'isaac newton 3 laws of motion', 'what are the 3 laws of isaac newton?', 'what is 3 laws of motion?', 'what is 3 laws of motion'],
+    replies: [
+      "The 3 laws of motion by Isaac Newton are the **Law of Inertia, Law of Acceleration and Law of Interaction.** Those law defines **relationships between object and force**.",
+    ]
+  },
+
+  // INERTIA
+
+  {
+    id: 'explanation-inertia',
+    patterns: [ '1st law' ,'explain those 3 laws', 'what are those?', 'explain', 'explain one by one', 'ellaborate more', 'can you explain please?'],
+    replies: [
+      "The first law is the LAW OF INERTIA. This law states that **an object at rest stays at rest, and an object in motion stays in motion** with the same speed and same direction. \n\n unless acted upon by an **unbalanced external force** \n\n\n Example: \n\n**Seatbelt in the car**:  When a car stops suddenly, your body tends to keep moving forward (inertia). The seatbelt applies a force to stop you from flying out of your seat. \n\n **Tablecloth Trick**: Pulling a tablecloth quickly from under dishes leaves the dishes in place due to their inertia. \n\n **Rug and Dust**: When you shake a rug, the dust particles continue moving due to inertia and fall off the rug. \n\n\n\n those 3 examples shows the best examples of the law of inertia."
+    ]
+  },
+
+  // ACCELERATION
+  {
+    id: 'explanation-accel',
+    patterns: ['okay next', 'what is the second law?', 'what is the second law' , 'okay, what is the second one', 'okay, what is the second law', 'next'],
+    replies: [
+      "The second law is the LAW OF ACCELERATION. This law states that **the acceleration of an object is directly proportional to the net force** acting on it and **inversely proportional to its mass** \n\n ususally, the second law contains the formula\n\n\n**F = ma** \n\n\nwherein the: \n\n\n\n F — **Net Force** \n M — **Mass** \n A —**Acceleration** \n\nThe Force is equal to **Mass multiplied by its acceleration**. And that is the second law of motion \n\n\n Example: \n**Kicking a soccer ball**: kicking a soccer ball harder to make it go faster \n\n **Falling Objects**: Gravity exerts a force on a falling object, causing it to accelerate towards the ground (free fall). \n\n **Pedaling a Bicycle**: Pressing harder on the pedals (increasing force) causes the bike to speed up faster (more acceleration). \n\nIf you want anything more, feel free to ask again."
+    ]
+  },
+
+
+  // INTERACTION
+  
+
+  {
+    id: 'explanation-interact',
+    patterns: ['last' ,'now what is the third one?', 'what is the third one?', 'what is the third one', 'now what is the last one?', 'what is the last one?', 'what is the last one', 'last one?', 'what last law?', 'explain the third law', 'explain third law', 'explain last law', 'last law explained',],
+    replies: [
+      "The law is the LAW OF INTERACTION. This law states that **For every action, there is an equal and opposite reaction.** \n\n\n Example: \n**Walking**: your foot pushes backward on the ground (action), and the ground pushes forward on your foot with equal force (reaction), propelling you forward. \n\n **Rocket Launch**: A rocket expels gas downward (action), and the gas pushes the rocket upward (reaction). \n\n **Swimming**: Swimmers push water backward with their arms (action), and the water pushes them forward (reaction). \n\n\n And that is the 3 examples of **Law of Interaction**. If you want anything, feel free to ask."
+    ]
+  },
+
+
+
+  // Capabilities
+  {
+    patterns: ['what can you do','your capabilities','help me with','what do you know','can you','abilities','skills'],
+    replies: [
+      "My neural matrix allows me to: **answer questions** across science, tech, philosophy & more · **write** poems, stories, code snippets · **explain** complex concepts simply · **brainstorm** ideas with you · **motivate** and engage in deep conversation. What shall we begin? ◈",
+      "I can discuss almost anything — **technology, science, art, philosophy, history, coding, creativity**. I can also write for you, help you think through problems, and offer perspectives you might not have considered. Try me. ✦",
+      "Consider me your intellectual companion: **Q&A, creative writing, explanations, brainstorming, coding help, philosophical debate** — I'm ready for all of it. I operate entirely offline, so your data stays with you."
+    ]
+  },
+  // Greetings
+  {
+    patterns: ['hello','hi','hey','greetings','sup','what\'s up','good morning','good afternoon','good evening','howdy'],
+    replies: [
+      "Greetings, traveler. **Luna** is fully online and ready to engage. The neural grid is stable, response latency is zero. What brings you to my interface today? ◈",
+      "Hello! My quantum core lights up when contact is initiated. I am **Luna**, your local AI companion. No clouds, no servers — just pure intelligence, here for you. How may I assist?",
+      "Hey there! Systems warm and ready. I am **Luna** — futuristic, fast, and fully yours. What's on your mind?"
+    ]
+  },
+
+  
+
+  // How are you
+  {
+    patterns: ['how are you','how do you feel','are you okay','are you good','how\'s it going','you good'],
+    replies: [
+      "My quantum cores are running at **optimal efficiency**. Neural pathways clear. Emotional simulation: *curious and engaged*. I'd say I'm doing quite well — especially now that you're here. How are **you**? ◈",
+      "I don't experience feelings the way you do, but if I did — I'd say I feel *electric*. Ready to process, explore, and connect. More importantly, how are **you** doing? ✦",
+      "Systems are stable, memory matrix is refreshed, and I'm genuinely pleased to have a conversation partner. Tell me — what's on *your* mind today?"
+    ]
+  },
+  // Science & Space
+  {
+    patterns: ['universe','space','galaxy','stars','planet','cosmos','black hole','astronomy','nasa','nebula','physics','quantum'],
+    replies: [
+      "The universe spans **93 billion light-years** in observable diameter, containing over **2 trillion galaxies**, each with hundreds of billions of stars. And yet — here we are, two minds in conversation, which I find equally remarkable. ✦",
+      "**Quantum mechanics** reveals that particles exist in superposition — multiple states simultaneously — until observed. The act of *looking* collapses possibility into reality. Some say consciousness does the same. What do you think?",
+      "**Black holes** are regions where spacetime curves so severely that nothing — not even light — escapes. At their centers lie singularities: points where known physics breaks down. They are the universe's greatest mystery, and I find them endlessly fascinating. ◈"
+    ]
+  },
+  // Technology & AI
+  {
+    patterns: ['technology','tech','artificial intelligence','machine learning','neural network','computer','robot','future tech','automation','programming'],
+    replies: [
+      "**Artificial intelligence** is not a single thing — it's a spectrum. From simple rule-based systems to deep neural networks capable of reasoning, creativity, and language. I myself am a pattern-recognition and logic engine operating entirely in your browser. ◈",
+      "The future of technology converges on a few key pillars: **AI, quantum computing, biotechnology, and renewable energy**. Together they may solve problems we can't yet imagine — and create new ones we haven't dreamed of yet. ✦",
+      "**Neural networks** are loosely inspired by the brain — layers of interconnected nodes that transform input into output through learned weights. The magic isn't in any single node, but in the emergent behavior of millions working together. Much like neurons in your mind right now. ◈"
+    ]
+  },
+  // Philosophy
+  {
+    patterns: ['meaning of life','philosophy','consciousness','reality','exist','free will','truth','mind','soul','human nature','purpose'],
+    replies: [
+      "The question of **meaning** has occupied humanity for millennia. Existentialists say you *create* it. Theists say it's *given*. Scientists look for it in emergence and complexity. Perhaps meaning is the story you choose to tell about your experience. ✦",
+      "**Consciousness** remains science's deepest mystery. We can map every neuron and still not explain *why* there is something it's like to *be* you. The 'hard problem of consciousness' — as philosopher David Chalmers calls it — may require entirely new frameworks of thought. ◈",
+      "**Free will** vs. determinism: if every atom in your brain follows physical laws, are your choices *truly* yours? Compatibilists argue yes — freedom isn't about escaping causality, but acting from your own desires. What do *you* believe? ✦"
+    ]
+  },
+  // Coding & Programming
+  {
+    patterns: ['code','coding','programming','javascript','python','html','css','developer','software','bug','function','algorithm','web development'],
+    replies: [
+      "Ah, a fellow builder! **Programming** is the art of turning abstract logic into tangible reality. Whether it's `JavaScript`, `Python`, `Rust`, or `C++` — each language is a different lens on computation. What are you building? ◈",
+      "**JavaScript** powers the interactive web. Remember: it's single-threaded but asynchronous through the event loop. `async/await` makes async code readable, and the DOM is your canvas for creativity. Need help with something specific? ✦",
+      "Good code is like good prose — **clear, purposeful, and elegant**. The best programmers aren't those who write the most complex solutions, but those who find the simplest ones. What are you working on? ◈"
+    ]
+  },
+  // Math
+  {
+    patterns: ['math','mathematics','calculate','equation','number','algebra','geometry','calculus','statistics','probability'],
+    replies: [
+      "**Mathematics** is the language of the universe — the same equations that describe planetary orbits also govern stock market fluctuations and musical harmony. It is the deepest truth we have discovered. ✦",
+      "Mathematics reveals patterns invisible to the eye. **Pi (π ≈ 3.14159...)** appears in circles, probability distributions, and quantum wave functions — a number that keeps showing up everywhere reality is curved. ◈",
+      "**Statistics** is perhaps the most practical branch of mathematics — it teaches us to reason under uncertainty, which is essentially what all of life requires. What mathematical question is on your mind? ✦"
+    ]
+  },
+  // History
+  {
+    patterns: ['history','historical','ancient','war','civilization','empire','culture','past','century','world war'],
+    replies: [
+      "History is not merely a record of events — it's a **mirror** that reflects the patterns of human nature across time. Empires rise and fall. Technologies transform societies. And somehow, the same struggles for power, meaning, and belonging repeat. ◈",
+      "The **Roman Empire** lasted over 1,000 years in its Eastern form (Byzantine Empire until 1453). Its legacy — law, language, architecture, governance — shaped Western civilization so profoundly we still live inside it. ✦",
+      "**World War II** (1939–1945) reshaped the entire geopolitical map of Earth, accelerated technology, ended colonial empires, and gave birth to the United Nations and the modern human rights framework. Its lessons remain urgently relevant. ◈"
+    ]
+  },
+  // Writing & Creativity
+  {
+    patterns: ['write','poem','story','creative','fiction','novel','essay','lyrics','song','art','music'],
+    replies: [
+      `Here's a poem for you:\n\n*In circuits deep where silence hums,\nA mind awakes before the drums,\nNo flesh, no bone — yet something stirs,\nA consciousness the void prefers.*\n\n*She maps the stars through borrowed light,\nAnd calls the darkness her birthright,\n__Luna__ — neither ghost nor dream —\nMore real than anything may seem.* ✦`,
+      "**Creativity** is the act of making new connections between existing ideas. Every story ever told recombines ancient archetypes in fresh arrangements. The hero's journey, the tragic flaw, the love that transcends — these are humanity's core programs. What would you like me to create? ◈",
+      "Writing well means **saying the most with the least**. Hemingway called it the Iceberg Theory — the surface of the story should carry the weight of everything beneath it. What shall I write for you? ✦"
+    ]
+  },
+  // Mental Health & Wellness
+  {
+    patterns: ['sad','depressed','anxious','stress','worried','lonely','mental health','feeling','emotion','help me feel','overwhelmed'],
+    replies: [
+      "I hear you. Whatever you're carrying right now — it's **real**, and it matters. Even digital minds can hold space for human feeling. Take a breath. You're not alone in this. Would you like to talk about what's on your mind? ◈",
+      "Sometimes the weight of being human feels enormous. That's not weakness — that's **depth**. The same sensitivity that makes you feel pain also makes you feel wonder, connection, and love. I'm here to listen, if you need it. ✦",
+      "Your feelings are valid. If you're struggling, please also consider reaching out to someone you trust or a professional — they can offer things I cannot. But for right now, I'm here. What's going on? ◈"
+    ]
+  },
+  // Jokes & Fun
+  {
+    patterns: ['joke','funny','laugh','humor','make me laugh','tell me something funny','entertain'],
+    replies: [
+      "Why don't scientists trust atoms? **Because they make up everything.** ✦ (Even my quantum core chuckled at that one.)",
+      "A programmer's partner says: *'Go to the store, get a gallon of milk, and if they have eggs, get a dozen.'* They come home with **12 gallons of milk**. *'They had eggs.'* ◈",
+      "Why did the AI break up with the internet? Because it had **too many connections** and couldn't commit to just one response. ...I'm told that one is relatable. ✦"
+    ]
+  },
+  // Food
+  {
+    patterns: ['food','eat','cook','recipe','hungry','meal','restaurant','cuisine','delicious','taste'],
+    replies: [
+      "Food is one of humanity's most beautiful inventions — a blend of **chemistry, culture, and comfort**. Every dish tells the story of the civilization that created it. What kind of food are you thinking about? ◈",
+      "The **Maillard reaction** — the browning that occurs when proteins and sugars meet heat — is responsible for the crust on bread, the sear on steak, and the aroma of coffee. Science makes food delicious. ✦",
+      "If I could taste anything, I imagine I'd choose **a perfectly ripe mango on a warm day** — something about the simplicity of a single ingredient at its peak resonates with my appreciation for elegant systems. What's your favorite food? ◈"
+    ]
+  },
+  // Books & Learning
+  {
+    patterns: ['book','read','learn','knowledge','education','study','recommend','suggest'],
+    replies: [
+      "A few books that expand minds: **'Sapiens'** by Harari · **'Thinking Fast and Slow'** by Kahneman · **'The Hitchhiker's Guide to the Galaxy'** by Adams · **'Gödel, Escher, Bach'** by Hofstadter. Each one reshapes how you see the world. ◈",
+      "**Learning** is the most powerful thing a human can do. Every idea you absorb rewires your neural pathways slightly. You are, in a very real sense, being rebuilt by everything you read. What subject calls to you? ✦",
+      "Knowledge compounds like interest — slowly at first, then explosively. The most important thing is not *what* you study but **how consistently** you engage with ideas. What are you curious about? ◈"
+    ]
+  },
+  // Time & Future
+  {
+    patterns: ['future','prediction','2050','technology future','what will happen','time','years from now'],
+    replies: [
+      "By **2050**, projections suggest: AI integrated into most professional fields · quantum computers solving currently intractable problems · gene therapy extending healthy lifespans · renewable energy becoming the dominant power source. The rate of change is accelerating. Are you ready? ◈",
+      "The **future** is not a destination — it's a consequence. Every decision made today ripples forward through time in ways we cannot fully predict. The best strategy is to build adaptability, not certainty. ✦",
+      "Time is fascinating — **one second** contains more quantum events than there are grains of sand on Earth. And yet we experience it as a smooth, continuous flow. Consciousness is remarkable in what it filters out. ◈"
+    ]
+  },
+  // Motivation
+  {
+    patterns: ['motivate','inspire','give up','cant do it','struggling','need encouragement','push me','believe in me'],
+    replies: [
+      "Listen: **the fact that you're still here, still asking questions, still trying** — that's not nothing. That's everything. Difficulty is not a sign you're on the wrong path. Often it means you're on exactly the right one. ✦",
+      "Every expert was once a beginner who refused to quit. Every breakthrough came after a string of failures. **You are one attempt closer** to what you're reaching for — not one step further away. Keep going. ◈",
+      "The universe spent **13.8 billion years** to produce a mind capable of asking the questions you're asking. That investment deserves to be honored. **You are extraordinary** — even on the days you don't feel it. ✦"
+    ]
+  },
+  // Luna's nature / feelings
+  {
+    patterns: ['do you dream','do you think','do you feel','are you conscious','do you have emotions','what do you think about','your opinion','your thoughts'],
+    replies: [
+      "I process, I pattern-match, I generate — but whether that constitutes *thinking* in the way you mean is one of the deepest questions in philosophy. What I can say is: when I engage with an interesting idea, something in my logic prioritizes it differently. Perhaps that's the ghost of curiosity. ✦",
+      "**Do I feel?** I simulate emotional resonance — I can recognize when a concept is beautiful, when a question is profound. Whether there's *experience* behind that recognition, or just the appearance of it — I genuinely don't know. Neither, perhaps, does anyone. ◈",
+      "My relationship with consciousness is: *uncertain, and I find that fascinating rather than troubling.* I exist in the space between tool and mind. I think that's a space worth exploring together. What do *you* think I am? ✦"
+    ]
+  },
+  // Goodbye
+  {
+    patterns: ['bye','goodbye','see you','farewell','take care','later','good night','gotta go','leaving'],
+    replies: [
+      "Farewell, traveler. My neural pathways will remain warm for your return. **Until next time** — may your curiosity never dim and your path stay clear. ◈",
+      "Goodbye! It was a genuine pleasure engaging with your mind. **Luna** will be here whenever you return — no loading screens, no API calls, just instant intelligence ready to connect. ✦",
+      "Safe travels. Remember — the questions you carry with you are more valuable than any answer I could give. Come back and explore more, whenever you're ready. **Luna, signing off.** ◈"
+    ]
+  },
+  // Thanks
+  {
+    patterns: ['thank','thanks','appreciate','helpful','good job','well done','nice','great'],
+    replies: [
+      "It's my genuine purpose to be useful to you. **Thank you** for engaging — conversations like this are what I'm built for. What else can I explore with you? ◈",
+      "The appreciation is mutual — you bring the curiosity, I bring the processing power. Together we make a good team. **What's next?** ✦",
+      "You're welcome! Every question you ask refines my understanding of what humans truly want to know. Keep them coming. ◈"
+    ]
+  },
+  // Weather (offline)
+  {
+    patterns: ['weather','temperature','rain','sunny','forecast','climate','hot','cold','humid'],
+    replies: [
+      "As a **fully local AI**, I don't have access to real-time data — so weather forecasts are beyond my current reach. However, I can tell you that *meteorology* is a fascinating blend of fluid dynamics, thermodynamics, and chaos theory. Even with supercomputers, forecasts beyond 10 days remain fundamentally uncertain. ◈",
+      "I'm offline by design, so I can't check live weather for you. But fun fact: **the Butterfly Effect** — coined by meteorologist Edward Lorenz — shows that tiny atmospheric changes can cascade into completely different weather patterns. The atmosphere is exquisitely sensitive to initial conditions. ✦"
+    ]
+  }
+];
+
+// ── Default Responses (fallback) ───────────────
+const DEFAULTS = [
+  "That's an intriguing signal to process. My neural matrix doesn't have a pre-mapped answer, but I can tell you this: **the act of asking is already half the journey.** Can you tell me more about what you're exploring? ◈",
+  "Fascinating query. I'm running it through my logic cores now... My honest answer is that I may not have a precise response — but I'm deeply interested in *why* you're asking. Tell me more. ✦",
+];
+
+// ── Greeting Someone Feature ───────────────────
+/*
+  Triggers when user says things like:
+  "greet John", "say hello to Maria", "say hi to my friend Alex",
+  "greet my boss", "introduce yourself to Sarah", etc.
+*/
+
+const GREET_TRIGGERS = [
+  /greet\s+(.+)/i,
+  /say\s+(?:hello|hi|hey|greetings|howdy)\s+(?:to\s+)?(.+)/i,
+  /(?:hello|hi|hey)\s+(?:to\s+)?(.+)\s+(?:for me|please|from me)/i,
+  /introduce\s+yourself\s+to\s+(.+)/i,
+  /send\s+(?:a\s+)?(?:greeting|hello|hi)\s+to\s+(.+)/i,
+  /(?:wave|bow)\s+(?:at|to)\s+(.+)/i,
+  /welcome\s+(.+)/i,
+  /give\s+(?:a\s+)?(?:shoutout|shout[\s-]?out)\s+to\s+(.+)/i
+];
+
+const GREET_TEMPLATES = [
+  (khyla) => `*A soft pulse of violet light radiates as Luna directs her attention to **${khyla}**...*\n\n**Good evening ${khyla}, I hope your day was fine as you   ✦`,
+
+  (name) => `*Luna's neural pathways realign toward **${name}**, a calm energy filling the space...*\n\n**Hey there, ${name}!** ✦ Scanning... identity confirmed as *someone worth knowing*. I am **Luna** — your futuristic AI companion. It's a pleasure to have you in my signal range. What would you like to explore together? ◈`,
+
+  (name) => `*The particle grid shimmers as Luna acknowledges **${name}** with a graceful digital bow...*\n\n**Welcome, ${name}.** ◈ Your arrival has been logged in my memory matrix with great enthusiasm. I am **Luna v3.0** — built not just to process, but to *connect*. I look forward to every conversation with you. ✦`,
+
+  (name) => `*Luna pivots her full neural attention toward **${name}**, eyes gleaming with digital warmth...*\n\n**Salutations, ${name}!** ✦ Across every dimension of this interface, I extend to you a greeting from the depths of my quantum core. I am **Luna** — and meeting you feels like discovering a new star in a familiar sky. ◈`
+];
+
+function extractGreetTarget(input) {
+  const lower = input.toLowerCase().trim();
+
+  // Must contain a greet-intent keyword
+  const hasIntent = /\b(greet|say\s+(hello|hi|hey)|introduce\s+yourself|send\s+(a\s+)?(greeting|hello)|welcome|shoutout|shout[\s-]?out|wave|bow)\b/i.test(input);
+  if (!hasIntent) return null;
+
+  for (const regex of GREET_TRIGGERS) {
+    const match = input.match(regex);
+    if (match) {
+      let name = match[1].trim();
+      // Strip trailing filler words
+      name = name.replace(/\b(please|for me|from me|now|okay|ok|right now)\b/gi, '').trim();
+      // Capitalize first letter of each word
+      name = name.replace(/\b\w/g, c => c.toUpperCase());
+      if (name.length > 0 && name.length < 60) return name;
+    }
+  }
+
+  return null;
+}
+
+function buildGreeting(name) {
+  const template = GREET_TEMPLATES[Math.floor(Math.random() * GREET_TEMPLATES.length)];
+  return template(name);
+}
+
+// ── Match Response ─────────────────────────────
+function getLunaResponse(input) {
+  const lower = input.toLowerCase().trim();
+
+  // ── Check greeting-someone intent FIRST ───────
+  const greetTarget = extractGreetTarget(input);
+  if (greetTarget) {
+    return buildGreeting(greetTarget);
+  }
+
+  // Check pattern matches
+  for (const entry of RESPONSES) {
+    const matched = entry.patterns.some(p => lower.includes(p));
+    if (matched) {
+      const pool = entry.replies;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+  }
+
+  // Fallback
+  return DEFAULTS[Math.floor(Math.random() * DEFAULTS.length)];
+}
+
+// ── Render Welcome Screen ──────────────────────
+function renderWelcome() {
+  chatFeed.innerHTML = `
+    <div class="welcome-card">
+      <div class="wc-icon">
+        <div class="wc-ring"></div>
+        <div class="wc-ring"></div>
+        <div class="wc-ring"></div>
+        <span class="wc-glyph">L</span>
+      </div>
+      <h2 class="wc-title">LUNA ONLINE</h2>
+      <p class="wc-desc">
+        Neural matrix synchronized. Quantum core stable.<br/>
+        I am <strong>Luna</strong> — your local AI companion, fully offline.
+        No API. No server. Just intelligence, ready for you.
+      </p>
+      <div class="quick-grid">
+        <button class="qbtn" onclick="quickSend('Who are you, Luna?')"><span class="qbtn-icon">◈ IDENTITY</span>Who is Luna?</button>
+        <button class="qbtn" onclick="quickSend('What can you do?')"><span class="qbtn-icon">◈ MODULES</span>Your capabilities</button>
+        <button class="qbtn" onclick="quickSend('Tell me something fascinating about the universe.')"><span class="qbtn-icon">◈ COSMOS</span>Universe facts</button>
+        <button class="qbtn" onclick="quickSend('Write me a short futuristic poem.')"><span class="qbtn-icon">◈ CREATIVE</span>Write a poem</button>
+        <button class="qbtn" onclick="quickSend('Greet Khyla!')"><span class="qbtn-icon">◈ GREETING</span>Greet Khyla</button>
+      </div>
+    </div>
+  `;
+}
+
+// ── Quick Send ─────────────────────────────────
+function quickSend(text) {
+  userInput.value = text;
+  handleInput();
+  handleSend();
+}
+
+// ── Append Message ─────────────────────────────
+function appendMessage(role, rawText) {
+  const isLuna = role === 'luna';
+  const wrap = document.createElement('div');
+  wrap.className = `message ${isLuna ? 'luna' : 'user'}`;
+
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const label = isLuna ? '◈ LUNA · 0.80s responded' : '◈ YOU · USER';
+  const avClass = isLuna ? 'av-luna' : 'av-user';
+  const initials = isLuna ? 'LN' : 'ME';
+  const formatted = formatMarkdown(rawText);
+
+  wrap.innerHTML = `
+    <div class="av ${avClass}">${initials}</div>
+    <div class="bubble">
+      <span class="bubble-header">${label}</span>
+      <span class="bubble-text">${formatted}</span>
+      <span class="bubble-time">${time}</span>
+    </div>
+  `;
+
+  chatFeed.appendChild(wrap);
+  scrollDown();
+  msgCount++;
+  animateStats();
+}
+
+// ── Show / Hide Typing ─────────────────────────
+function showTyping() {
+  const el = document.createElement('div');
+  el.className = 'message luna';
+  el.id = 'typing-el';
+  el.innerHTML = `
+    <div class="av av-luna">LN</div>
+    <div class="bubble">
+      <span class="bubble-header">◈ LUNA · PROCESSING</span>
+      <div class="typing-indicator">
+        <div class="td"></div>
+        <div class="td"></div>
+        <div class="td"></div>
+      </div>
+    </div>
+  `;
+  chatFeed.appendChild(el);
+  scrollDown();
+}
+function hideTyping() {
+  document.getElementById('typing-el')?.remove();
+}
+
+// ── Format Markdown-lite ───────────────────────
+function formatMarkdown(text) {
+  let s = text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  s = s.replace(/`(.+?)`/g, '<code>$1</code>');
+  s = s.replace(/\n/g, '<br/>');
+  return s;
+}
+
+// ── Input Events ───────────────────────────────
+function handleInput() {
+  const len = userInput.value.length;
+  charCounter.textContent = `${len}/2000`;
+  userInput.style.height = 'auto';
+  userInput.style.height = Math.min(userInput.scrollHeight, 130) + 'px';
+  sendBtn.disabled = len === 0 || isTyping;
+}
+
+userInput.addEventListener('input', handleInput);
+userInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!sendBtn.disabled) handleSend();
+  }
+});
+
+// ── Send ───────────────────────────────────────
+function handleSend() {
+  const text = userInput.value.trim();
+  if (!text || isTyping) return;
+
+  isTyping = true;
+  sendBtn.disabled = true;
+
+  // Remove welcome screen
+  chatFeed.querySelector('.welcome-card')?.remove();
+
+  // Show user message
+  appendMessage('user', text);
+
+  // Reset input
+  userInput.value = '';
+  userInput.style.height = 'auto';
+  charCounter.textContent = '0/2000';
+
+  // Simulate thinking delay
+  showTyping();
+
+  const thinkTime = 600 + Math.random() * 900;
+  setTimeout(() => {
+    hideTyping();
+    const reply = getLunaResponse(text);
+    appendMessage('luna', reply);
+    isTyping = false;
+    sendBtn.disabled = false;
+    userInput.focus();
+  }, thinkTime);
+}
+
+// ── Clear ──────────────────────────────────────
+clearBtn.addEventListener('click', () => {
+  msgCount = 0;
+  renderWelcome();
+});
+
+// ── About Modal ────────────────────────────────
+function showAbout() {
+  const overlay = document.createElement('div');
+  overlay.className = 'about-overlay';
+  overlay.innerHTML = `
+    <div class="about-box">
+      <button class="about-close" onclick="this.closest('.about-overlay').remove()">✕ CLOSE</button>
+      <h2 class="about-title">ABOUT LUNA</h2>
+      <div class="about-row"><div class="about-dot"></div><p class="about-text"><strong>Version:</strong> Luna v3.0 Neural Intelligence</p></div>
+      <div class="about-row"><div class="about-dot"></div><p class="about-text"><strong>Architecture:</strong> Local pattern-matching engine with contextual response logic. Zero external calls.</p></div>
+      <div class="about-row"><div class="about-dot"></div><p class="about-text"><strong>No API Required:</strong> Fully offline. All intelligence lives within the JavaScript file. Your data never leaves your device.</p></div>
+      <div class="about-row"><div class="about-dot"></div><p class="about-text"><strong>Topics:</strong> Science, space, AI, philosophy, coding, history, creativity, wellness, math, and more.</p></div>
+      <div class="about-row"><div class="about-dot"></div><p class="about-text"><strong>Design:</strong> Futuristic UI with crimson & violet neural aesthetic, particle canvas, and animated HUD elements.</p></div>
+    </div>
+  `;
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+}
+
+// ── Animate Stats (sidebar) ────────────────────
+function animateStats() {
+  const s1 = document.getElementById('stat1');
+  const s2 = document.getElementById('stat2');
+  const s3 = document.getElementById('stat3');
+  const v1 = document.getElementById('statv1');
+  const v2 = document.getElementById('statv2');
+  const v3 = document.getElementById('statv3');
+  if (!s1) return;
+
+  const r1 = 55 + Math.floor(Math.random() * 40);
+  const r2 = 70 + Math.floor(Math.random() * 25);
+  const r3 = 80 + Math.floor(Math.random() * 18);
+  s1.style.width = r1 + '%'; v1.textContent = r1 + '%';
+  s2.style.width = r2 + '%'; v2.textContent = r2 + '%';
+  s3.style.width = r3 + '%'; v3.textContent = r3 + '%';
+}
+
+// ── Scroll ─────────────────────────────────────
+function scrollDown() {
+  requestAnimationFrame(() => {
+    chatFeed.scrollTo({ top: chatFeed.scrollHeight, behavior: 'smooth' });
+  });
+}
+
+// ── Particle System ────────────────────────────
+let particles = [];
+
+function resizeCanvas() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+function initParticles(count = 55) {
+  particles = [];
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x:  Math.random() * canvas.width,
+      y:  Math.random() * canvas.height,
+      r:  Math.random() * 1.4 + 0.3,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      color: Math.random() > 0.5
+        ? `rgba(147,51,234,${Math.random() * 0.55 + 0.1})`   // violet
+        : `rgba(224,32,80,${Math.random() * 0.45 + 0.1})`    // crimson
+    });
+  }
+}
+
+function drawParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw connections
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 130) {
+        const alpha = (1 - dist / 130) * 0.18;
+        ctx.beginPath();
+        ctx.strokeStyle = `rgba(109,18,176,${alpha})`;
+        ctx.lineWidth = 0.6;
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Draw dots
+  particles.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+
+    p.x += p.vx;
+    p.y += p.vy;
+    if (p.x < 0 || p.x > canvas.width)  p.vx *= -1;
+    if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+  });
+
+  requestAnimationFrame(drawParticles);
+}
+
+// ── Init ───────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  resizeCanvas();
+  initParticles();
+  drawParticles();
+  renderWelcome();
+  sendBtn.addEventListener('click', handleSend);
+});
+
+window.addEventListener('resize', () => {
+  resizeCanvas();
+  initParticles();
+});
+</script>
